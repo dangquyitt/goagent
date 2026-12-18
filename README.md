@@ -1,6 +1,6 @@
 # goagent
 
-A [Claude Code](https://claude.com/claude-code) plugin that makes coding agents behave like disciplined Go engineers: they ask before they assume, and they write self-explanatory code without comments.
+A [Claude Code](https://claude.com/claude-code) plugin that makes coding agents behave like disciplined Go engineers: they ask before they assume, and they write self-explanatory code whose only comment is an up-to-date package doc comment.
 
 ## Why
 
@@ -14,7 +14,7 @@ goagent loads a short, strict rule set into every session so the agent asks firs
 ## Features
 
 - **Clarify before acting.** When an issue is unclear, the agent stops and asks concrete questions, listing the interpretations it sees and what each would change in the code. It looks up facts it can verify itself (`go.mod`, tests, `go doc`) instead of asking you.
-- **Comment-free generated code.** Intent goes into names, types, and small functions. Directives such as `//go:build`, `//go:generate`, `//go:embed`, `//nolint`, and generated-code headers are kept. Existing comments are preserved.
+- **Comment-free generated code.** Intent goes into names, types, and small functions. The only comment is the package doc comment, which every package has and which is kept in step with the code. Directives such as `//go:build`, `//go:generate`, `//go:embed`, `//nolint`, and generated-code headers are kept. Existing comments are preserved.
 - **Test file placement.** Tests for `<name>.go` go in `<name>_test.go` in the same directory, never in a separate `tests/` folder or an unrelated file. Shared helpers go in `helpers_test.go` or `internal/testutil`.
 - **testify assertions.** Tests use `assert` for results and `require` for preconditions instead of hand-rolled `if ... t.Errorf` checks. testify is added to `go.mod` when missing.
 - **Table-driven tests.** Cases that exercise the same function go into one table, each row run as a named subtest via `t.Run`. Standalone tests are kept for cases a table cannot express cleanly.
@@ -70,9 +70,10 @@ Without goagent, the agent picks an algorithm, a key, and limits, and writes the
 > 5. One instance in memory, or several replicas sharing Redis?
 > ...
 
-Given a clear spec, it writes code with no comments:
+Given a clear spec, it writes code whose only comment is the package doc:
 
 ```go
+// Package demo provides Stack, a generic last-in, first-out collection.
 package demo
 
 type Stack[T any] struct {
@@ -99,14 +100,14 @@ Each rule is one file under [`rules/`](rules/).
 | Rule | Requirement |
 | --- | --- |
 | Clarify before acting | MUST ask the developer when an issue is unclear. MUST NOT fill gaps with assumptions or placeholder code. |
-| Comment-free generated code | Generated code MUST NOT contain comments. Directives MUST be kept. Existing comments MUST be preserved. |
+| Comment-free generated code | Generated code MUST NOT contain comments except the package doc comment, which every package MUST have and MUST keep up to date. Directives MUST be kept. Existing comments MUST be preserved. |
 | Test file placement | Tests for `<name>.go` MUST be in `<name>_test.go` in the same directory. MUST NOT use a separate test directory or unrelated file names. |
 | Assertions | MUST use testify `assert` for results and `require` for preconditions. MUST NOT hand-roll checks. |
 | Table-driven tests | Same-function cases MUST be one table run via `t.Run` with named rows. New cases MUST extend the existing table. |
 
 ### Linter compatibility
 
-Comment-free code conflicts with linters that require doc comments on exported identifiers. If you use them, disable those checks:
+Comment-free code conflicts with linters that require doc comments on exported identifiers. If you use them, disable those checks and keep the package comment check:
 
 ```yaml
 # .golangci.yml
